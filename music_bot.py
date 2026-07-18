@@ -17,6 +17,23 @@ import zlib
 TOKEN = os.getenv("DISCORD_BOT_TOKEN", "YOUR_BOT_TOKEN_HERE")
 COMMAND_PREFIX = "!"
 
+# ─── YOUTUBE COOKIES FOR CLOUD HOSTING ───
+# Reads base64-encoded cookies from environment variable and writes to file
+COOKIES_FILE = None
+_yt_cookies_b64 = os.getenv("YOUTUBE_COOKIES", "")
+if _yt_cookies_b64:
+    try:
+        _cookies_data = base64.b64decode(_yt_cookies_b64)
+        COOKIES_FILE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cookies.txt")
+        with open(COOKIES_FILE, "wb") as _f:
+            _f.write(_cookies_data)
+        print(f"[COOKIES] YouTube cookies loaded successfully ({len(_cookies_data)} bytes)")
+    except Exception as _e:
+        print(f"[COOKIES] Failed to decode YOUTUBE_COOKIES: {_e}")
+        COOKIES_FILE = None
+else:
+    print("[COOKIES] No YOUTUBE_COOKIES env var found, running without cookies")
+
 # ─── PREMIUM COLOR PALETTE ───
 class Colors:
     BLURPLE    = 0x5865F2
@@ -103,10 +120,10 @@ YDL_OPTIONS = {
     'rm_cachedir': True,
     'extractor_args': {
         'youtube': {
-            # Cloud-optimized: bypass "Sign in to confirm you're not a bot" on datacenter IPs
             'player_client': ['web_embedded', 'tv_embedded', 'mweb', 'ios']
         }
-    }
+    },
+    **(({'cookiefile': COOKIES_FILE} if COOKIES_FILE else {}))
 }
 
 YDL_PLAYLIST_OPTIONS = YDL_OPTIONS.copy()
