@@ -102,7 +102,7 @@ yt_dlp.utils.bug_reports_message = lambda *args, **kwargs: ''
 
 # ─── yt-dlp OPTIONS (403 FORBIDDEN PERMANENT BYPASS) ───
 YDL_OPTIONS = {
-    'format': 'bestaudio*/best',
+    'format': 'best',
     'extractaudio': True,
     'audioformat': 'mp3',
     'outtmpl': '%(extractor)s-%(id)s-%(title)s.%(ext)s',
@@ -1324,16 +1324,22 @@ async def safe_voice_connect(channel, ctx=None):
 # ─── BULLETPROOF YTDLP EXTRACTION HELPER ───
 async def run_yt_dlp_extract(opts, query):
     loop = asyncio.get_event_loop()
+    # Each entry: (player_clients, skip_types, format_override)
+    # Try multiple combinations of clients AND formats for maximum cloud compatibility
     client_configs = [
-        (['ios', 'web', 'mweb'], ['hls']),
-        (['android', 'ios'], ['hls']),
-        (['web_embedded', 'tv_embedded'], []),
-        (['web', 'mweb'], []),
+        (['ios', 'web', 'mweb'], ['hls'], 'bestaudio*/best'),
+        (['ios', 'web', 'mweb'], ['hls'], 'best'),
+        (['android', 'ios'], ['hls'], 'best'),
+        (['web_embedded', 'tv_embedded'], [], 'best'),
+        (['web', 'mweb'], [], 'best'),
+        (['ios'], [], None),
     ]
     
     last_error = None
-    for clients, skip_types in client_configs:
+    for clients, skip_types, fmt_override in client_configs:
         current_opts = opts.copy()
+        if fmt_override:
+            current_opts['format'] = fmt_override
         current_opts['extractor_args'] = {
             'youtube': {
                 'player_client': clients,
@@ -1344,16 +1350,20 @@ async def run_yt_dlp_extract(opts, query):
             with yt_dlp.YoutubeDL(current_opts) as ydl:
                 if query.startswith('http'):
                     info = await loop.run_in_executor(None, lambda: ydl.extract_info(query, download=False))
-                    return info
+                    if info and info.get('url'):
+                        print(f"[YTDLP] Success with clients={clients}, format={fmt_override}")
+                        return info
                 else:
                     info = await loop.run_in_executor(None, lambda: ydl.extract_info(f"ytsearch:{query}", download=False))
                     if info and 'entries' in info and info['entries']:
+                        print(f"[YTDLP] Success with clients={clients}, format={fmt_override}")
                         return info['entries'][0]
-                    return info
+                    if info and info.get('url'):
+                        return info
         except Exception as e:
             last_error = e
-            print(f"[YTDLP] Try with clients {clients} failed: {e}")
-            await asyncio.sleep(0.2)
+            print(f"[YTDLP] Try clients={clients} fmt={fmt_override} failed: {e}")
+            await asyncio.sleep(0.3)
     raise last_error
 
 # ─────────────────── /join ───────────────────
