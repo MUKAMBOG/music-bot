@@ -102,7 +102,7 @@ yt_dlp.utils.bug_reports_message = lambda *args, **kwargs: ''
 
 # ─── yt-dlp OPTIONS (403 FORBIDDEN PERMANENT BYPASS) ───
 YDL_OPTIONS = {
-    'format': 'bestaudio/best',
+    'format': 'bestaudio*/best',
     'extractaudio': True,
     'audioformat': 'mp3',
     'outtmpl': '%(extractor)s-%(id)s-%(title)s.%(ext)s',
@@ -120,7 +120,8 @@ YDL_OPTIONS = {
     'rm_cachedir': True,
     'extractor_args': {
         'youtube': {
-            'player_client': ['web_embedded', 'tv_embedded', 'mweb', 'ios']
+            'player_client': ['ios', 'web', 'mweb'],
+            'skip': ['hls']
         }
     },
     **(({'cookiefile': COOKIES_FILE} if COOKIES_FILE else {}))
@@ -1324,11 +1325,10 @@ async def safe_voice_connect(channel, ctx=None):
 async def run_yt_dlp_extract(opts, query):
     loop = asyncio.get_event_loop()
     client_configs = [
-        (['web_embedded', 'tv_embedded', 'mweb', 'ios'], []),
-        (['android_vr', 'tv_embedded'], []),
-        (['ios', 'tv_embedded', 'web_embedded'], []),
+        (['ios', 'web', 'mweb'], ['hls']),
+        (['android', 'ios'], ['hls']),
+        (['web_embedded', 'tv_embedded'], []),
         (['web', 'mweb'], []),
-        (['android', 'ios', 'web'], ['hls'])
     ]
     
     last_error = None
